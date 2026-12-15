@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"fmt"
+	"encoding/json"
 	"net/http"
 
 	"github.com/geraldAp/goals-api/internal/services"
@@ -18,5 +18,15 @@ func NewGoalHandler(service *services.GoalService) *GoalHandler {
 }
 
 func (h *GoalHandler) GetGoals(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintln(w, "Fetching all goals")
+	goals := h.service.GetGoals()
+
+	// ensuring the content type is not text plain 
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+
+
+	json.NewEncoder(w).Encode(goals)
+
 }
+
+
