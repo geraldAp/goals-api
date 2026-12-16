@@ -54,6 +54,23 @@ func (s *GoalService) CreateGoal(title string) models.Goal {
 	return goal
 }
 
+func (s *GoalService) UpdateGoal(id int, title string) (models.Goal, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	goal, exists := s.goals[id]
+
+	if !exists {
+		return models.Goal{}, false
+	}
+
+	goal.Title = title
+	s.goals[id] = goal
+
+	return goal, true
+}
+
+
 func (s *GoalService) DeleteGoal(id int) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
