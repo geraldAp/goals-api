@@ -54,44 +54,71 @@ func (s *GoalService) GetGoals() ([]models.Goal, error) {
 
 }
 
-func (s *GoalService) GetGoalById(id int) (models.Goal, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	goal, exists := s.goals[id]
+func (s *GoalService) GetGoalById(id int) (models.Goal, error) {
+	query := `SELECT id , title , createdAt , updatedAt FROM goals where id = $1`
 
-	return goal, exists
-}
+	var goal models.Goal
 
-func (s *GoalService) CreateGoal(title string) models.Goal {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	err := s.db.QueryRow(query, id).Scan(
+		&goal.ID,
+		&goal.Title,
+		&goal.CreatedAt,
+		&goal.UpdatedAt,
+	)
 
-	s.nextID++
-
-	goal := models.Goal{
-		ID:    s.nextID,
-		Title: title,
+	if err != nil {
+		return models.Goal{}, err
 	}
 
-	s.goals[goal.ID] = goal
+	return goal, nil
 
-	return goal
 }
 
-func (s *GoalService) UpdateGoal(id int, title string) (models.Goal, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *GoalService) CreateGoal(title string) (models.Goal, error) {
+	query := `
+        INSERT INTO goals (title)
+        VALUES ($1)
+        RETURNING id, title, created_at, updated_at
+    `
 
-	goal, exists := s.goals[id]
+	var goal models.Goal
 
-	if !exists {
-		return models.Goal{}, false
+	err := s.db.QueryRow(query, title).Scan(
+		&goal.ID,
+		&goal.Title,
+		&goal.CreatedAt,
+		&goal.UpdatedAt,
+	)
+
+	if err != nil {
+		return models.Goal{}, err
 	}
 
-	goal.Title = title
-	s.goals[id] = goal
+	return goal, nil
+}
 
-	return goal, true
+func (s *GoalService) UpdateGoal(id int, title string) (models.Goal, error) {
+	query := `
+        UPDATE goals
+        SET title = $1, updated_at = NOW()
+        WHERE id = $2
+        RETURNING id, title, created_at, updated_at
+    `
+
+	var goal models.Goal
+
+	err := s.db.QueryRow(query, title, id).Scan(
+		&goal.ID,
+		&goal.Title,
+		&goal.CreatedAt,
+		&goal.UpdatedAt,
+	)
+
+	if err != nil {
+		return models.Goal{}, err
+	}
+
+	return goal, nil
 }
 
 func (s *GoalService) DeleteGoal(id int) bool {
