@@ -19,13 +19,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	db, err := db.Connect()
+	conn, err := db.Connect()
 
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	defer db.Close()
+	defer conn.Close()
 
 	log.Println("Database connected successfully")
 
@@ -40,6 +40,8 @@ func main() {
 		Addr:    ":8080",
 		Handler: mux,
 	}
+
+	log.Println("Starting server on port 8080")
 	if err := server.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
