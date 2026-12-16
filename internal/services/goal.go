@@ -121,15 +121,25 @@ func (s *GoalService) UpdateGoal(id int, title string) (models.Goal, error) {
 	return goal, nil
 }
 
-func (s *GoalService) DeleteGoal(id int) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *GoalService) DeleteGoal(id int) error {
+	query := `
+        DELETE FROM goals
+        WHERE id = $1
+    `
 
-	if _, exists := s.goals[id]; !exists {
-		return false
+	result, err := s.db.Exec(query, id)
+	if err != nil {
+		return err
 	}
 
-	delete(s.goals, id)
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
 
-	return true
+	if rowsAffected == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
 }
