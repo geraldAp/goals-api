@@ -4,6 +4,7 @@ package db
 import (
 	"database/sql"
 	"os"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -14,6 +15,12 @@ func Connect() (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	
+    // Connection pool configuration
+	db.SetMaxOpenConns(10)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	db.SetConnMaxIdleTime(5 * time.Minute)
 
 	if err := db.Ping(); err != nil {
 		db.Close()
