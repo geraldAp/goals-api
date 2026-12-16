@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"github.com/geraldAp/goals-api/internal/services"
 	"net/http"
 	"strconv"
@@ -19,7 +21,12 @@ func NewGoalHandler(service *services.GoalService) *GoalHandler {
 }
 
 func (h *GoalHandler) GetGoals(w http.ResponseWriter, r *http.Request) {
-	goals := h.service.GetGoals()
+	goals, err := h.service.GetGoals()
+
+	if err != nil {
+		http.Error(w, "Failed to fetch goals", http.StatusInternalServerError)
+		return
+	}
 
 	// ensuring the content type is not text plain
 	w.Header().Set("Content-Type", "application/json")
@@ -37,10 +44,15 @@ func (h *GoalHandler) GetGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	goal, exists := h.service.GetGoalById(id)
+	goal, err := h.service.GetGoalById(id)
 
-	if !exists {
+	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "Goal not found", http.StatusNotFound)
+		return
+	}
+
+	if err != nil {
+		http.Error(w, "Failed to fetch goal", http.StatusInternalServerError)
 		return
 	}
 
@@ -65,7 +77,12 @@ func (h *GoalHandler) CreateGoal(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Title is required", http.StatusBadRequest)
 		return
 	}
-	goal := h.service.CreateGoal(body.Title)
+	goal, err := h.service.CreateGoal(body.Title)
+
+	if err != nil {
+		http.Error(w, "Failed to create goal", http.StatusInternalServerError)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	// should have sent a 201 status
@@ -93,15 +110,20 @@ func (h *GoalHandler) UpdateGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if body.Title == "" {
+	if strings.TrimSpace(body.Title) == ""  {
 		http.Error(w, "Title is required", http.StatusBadRequest)
 		return
 	}
 
-	goal, updated := h.service.UpdateGoal(id, body.Title)
+	goal, err := h.service.UpdateGoal(id, body.Title)
 
-	if !updated {
-		http.Error(w, "This Goal does not exist", http.StatusNotFound)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "Goal not found", http.StatusNotFound)
+		return
+	}
+
+	if err != nil {
+		http.Error(w, "Failed to update goal", http.StatusInternalServerError)
 		return
 	}
 
@@ -117,11 +139,16 @@ func (h *GoalHandler) DeleteGoal(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid Goal ID", http.StatusBadRequest)
 		return
 	}
+    // you are re assigning the err value to this now thus = instead of :=
+	err = h.service.DeleteGoal(id)
 
-	deleted := h.service.DeleteGoal(id)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "Goal not found", http.StatusNotFound)
+		return
+	}
 
-	if !deleted {
-		http.Error(w, "This Goal does not exist", http.StatusNotFound)
+	if err != nil {
+		http.Error(w, "Failed to delete goal", http.StatusInternalServerError)
 		return
 	}
 

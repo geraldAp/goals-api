@@ -17,7 +17,7 @@ func NewGoalService(db *sql.DB) *GoalService {
 }
 
 func (s *GoalService) GetGoals() ([]models.Goal, error) {
-	query := `SELECT id , title , createdAt , updatedAt FROM goals ORDER by id DESC`
+	query := `SELECT id , title , created_at , updated_at FROM goals ORDER by id DESC`
 
 	rows, err := s.db.Query(query)
 
@@ -50,12 +50,12 @@ func (s *GoalService) GetGoals() ([]models.Goal, error) {
 		return nil, err
 	}
 
-	return goals, err
+	return goals, nil
 
 }
 
 func (s *GoalService) GetGoalById(id int) (models.Goal, error) {
-	query := `SELECT id , title , createdAt , updatedAt FROM goals where id = $1`
+	query := `SELECT id , title , created_at , updated_at FROM goals where id = $1`
 
 	var goal models.Goal
 
