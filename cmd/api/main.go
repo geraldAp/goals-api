@@ -8,7 +8,6 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/geraldAp/goals-api/internal/handlers"
-	"github.com/geraldAp/goals-api/internal/models"
 	"github.com/geraldAp/goals-api/internal/routes"
 	"github.com/geraldAp/goals-api/internal/services"
 )
@@ -30,9 +29,8 @@ func main() {
 	log.Println("Database connected successfully")
 
 	mux := http.NewServeMux()
-	goals := make(map[int]models.Goal)
 
-	goalService := services.NewGoalService(goals)
+	goalService := services.NewGoalService(conn)
 	goalHandler := handlers.NewGoalHandler(goalService)
 	routes.RegisterRoutes(mux, goalHandler)
 

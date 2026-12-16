@@ -1,33 +1,57 @@
 package services
 
 import (
-	"sync"
+	"database/sql"
 
 	"github.com/geraldAp/goals-api/internal/models"
 )
 
 type GoalService struct {
-	goals  map[int]models.Goal
-	nextID int          // tracking id
-	mu     sync.RWMutex // to protect concurrent writes
+	db *sql.DB
 }
 
-func NewGoalService(goals map[int]models.Goal) *GoalService {
+func NewGoalService(db *sql.DB) *GoalService {
 	return &GoalService{
-		goals: goals,
+		db: db,
 	}
 }
 
-func (s *GoalService) GetGoals() []models.Goal {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	// initialize a slice so we can return the goals back as a slice  (type , length , capacity)
-	goals := make([]models.Goal, 0, len(s.goals))
-	//ignoring the index thus _
-	for _, goal := range s.goals {
+func (s *GoalService) GetGoals() ([]models.Goal, error) {
+	query := `SELECT id , title , createdAt , updatedAt FROM goals ORDER by id DESC`
+
+	rows, err := s.db.Query(query)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	goals := make([]models.Goal, 0)
+
+	for rows.Next() {
+		var goal models.Goal
+
+		err := rows.Scan(
+			&goal.ID,
+			&goal.Title,
+			&goal.CreatedAt,
+			&goal.UpdatedAt,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
 		goals = append(goals, goal)
 	}
-	return goals
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return goals, err
+
 }
 
 func (s *GoalService) GetGoalById(id int) (models.Goal, bool) {
@@ -69,7 +93,6 @@ func (s *GoalService) UpdateGoal(id int, title string) (models.Goal, bool) {
 
 	return goal, true
 }
-
 
 func (s *GoalService) DeleteGoal(id int) bool {
 	s.mu.Lock()
